@@ -263,7 +263,7 @@ class _TaskChoice extends ConsumerWidget {
     void quick(RowDateAction action) =>
         unawaited(runRowDateAction(context, task, action));
 
-    final row = Material(
+    Widget row({required bool hovered}) => Material(
       color: chosen ? AppColors.ink : AppColors.card,
       borderRadius: BorderRadius.circular(Radii.card),
       child: InkWell(
@@ -301,6 +301,17 @@ class _TaskChoice extends ConsumerWidget {
                   ],
                 ),
               ),
+              // In the row, before the crown and the age: laid over the row
+              // they covered both (the bug in the owner's screenshot, 27.11).
+              if (hovered && !chosen)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: HoverDateButtons(
+                    alreadyToday: alreadyToday,
+                    onToday: () => quick(RowDateAction.today),
+                    onTomorrow: () => quick(RowDateAction.tomorrow),
+                  ),
+                ),
               // Только у невзятых: у взятой возраст уже ничего не решает, а чип
               // на чернильном фоне был бы третьим цветом в строке.
               if (!chosen) ...<Widget>[
@@ -330,33 +341,14 @@ class _TaskChoice extends ConsumerWidget {
 
     // «Сегодня» / «Завтра» as in a project (today-history-spec §5.2).
     if (isWideLayout(context)) {
-      return HoverBuilder(
-        builder: (context, hovered) => Stack(
-          children: <Widget>[
-            row,
-            if (hovered && !chosen)
-              Positioned(
-                right: 56,
-                top: 0,
-                bottom: 0,
-                child: Center(
-                  child: HoverDateButtons(
-                    alreadyToday: alreadyToday,
-                    onToday: () => quick(RowDateAction.today),
-                    onTomorrow: () => quick(RowDateAction.tomorrow),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      );
+      return HoverBuilder(builder: (context, hovered) => row(hovered: hovered));
     }
     return DateSwipe(
       enabled: !chosen,
       alreadyToday: alreadyToday,
       onToday: () => quick(RowDateAction.today),
       onTomorrow: () => quick(RowDateAction.tomorrow),
-      child: row,
+      child: row(hovered: false),
     );
   }
 

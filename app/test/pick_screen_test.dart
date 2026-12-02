@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +7,7 @@ import 'package:taskradar/providers/dependencies.dart';
 import 'package:taskradar/providers/reminder_providers.dart';
 import 'package:taskradar/screens/pick_screen.dart';
 import 'package:taskradar/theme/app_theme.dart';
+import 'package:taskradar/widgets/glance.dart';
 
 import 'support/fake_backend.dart';
 import 'support/fake_board_snapshot_store.dart';
@@ -100,6 +102,31 @@ void main() {
     // заняться: ни ту, ни другую брать не предлагаем.
     expect(find.text('Закрытая задача'), findsNothing);
     expect(find.text('Ждёт ответа УК'), findsNothing);
+  });
+
+  // The owner's screenshot (27.11): on a desktop the hover buttons were laid
+  // over the row at a fixed offset and covered the crown and the age chip.
+  testWidgets('на наведении «Сегодня» и «Завтра» не накрывают возраст', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    server.addTask(projectId: tr, title: 'Обсудить навык', id: 't1');
+
+    await pumpPick(tester);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.text('Обсудить навык')));
+    await settle(tester);
+
+    final age = tester.getRect(find.byType(AgeChip));
+    for (final label in <String>['Сегодня', 'Завтра']) {
+      final button = tester.getRect(find.text(label));
+      expect(button.right, lessThanOrEqualTo(age.left), reason: label);
+    }
   });
 
   testWidgets('тап берёт задачу в работу, повторный — убирает', (tester) async {
